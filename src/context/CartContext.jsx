@@ -8,9 +8,14 @@ export function CartProvider({ children }) {
     return savedCart ? JSON.parse(savedCart) : [];
   });
 
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+
   useEffect(() => {
     localStorage.setItem('shopease_cart', JSON.stringify(cart));
   }, [cart]);
+
+  const openDrawer = () => setIsDrawerOpen(true);
+  const closeDrawer = () => setIsDrawerOpen(false);
 
   const addToCart = (product) => {
     setCart((prev) => {
@@ -22,6 +27,7 @@ export function CartProvider({ children }) {
       }
       return [...prev, { ...product, qty: 1 }];
     });
+    setIsDrawerOpen(true); // প্রোডাক্ট যোগ করলেই স্লাইড-আউট কার্ট ওপেন হবে
   };
 
   const removeFromCart = (id) => {
@@ -43,7 +49,18 @@ export function CartProvider({ children }) {
 
   return (
     <CartContext.Provider
-      value={{ cart, addToCart, removeFromCart, updateQty, clearCart, totalItems, totalPrice }}
+      value={{
+        cart,
+        addToCart,
+        removeFromCart,
+        updateQty,
+        clearCart,
+        totalItems,
+        totalPrice,
+        isDrawerOpen,
+        openDrawer,
+        closeDrawer,
+      }}
     >
       {children}
     </CartContext.Provider>
