@@ -2,15 +2,14 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { CartProvider } from './context/CartContext';
 import { AuthProvider } from './context/AuthContext';
 import { ProductProvider } from './context/ProductContext'; // ১. ইম্পোর্ট করুন
-import Layout from './components/Layout';
-import Home from './pages/Home';
-import Products from './pages/Products';
-import ProductDetails from './pages/ProductDetails';
-import Cart from './pages/Cart';
-import Login from './pages/Login';
-import AdminDashboard from './pages/AdminDashboard';
-import NotFound from './pages/NotFound';
-
+import Layout from './Components/Layout';
+import Home from './Pages/Home';
+import Products from './Pages/Products';
+import ProductDetails from './Pages/ProductDetails';
+import Cart from './Pages/Cart';
+import Login from './Pages/Login';
+import AdminDashboard from './Pages/AdminDashboard';
+import NotFound from './Pages/NotFound';
 export default function App() {
   return (
     <AuthProvider>
