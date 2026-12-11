@@ -1,22 +1,24 @@
 import { useState } from 'react';
 import { Search } from 'lucide-react';
 import ProductCard from '../components/ProductCard';
-import { PRODUCTS_DATA } from '../data/products';
+import { useProducts } from '../context/ProductContext';
 
 export default function Products() {
+  const { products = [] } = useProducts() || {};
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
 
-  const categories = ['all', ...new Set(PRODUCTS_DATA.map((p) => p.category))];
+  const categories = ['all', ...new Set(products.map((p) => p.category).filter(Boolean))];
 
-  const filteredProducts = PRODUCTS_DATA.filter((product) => {
-    const matchesSearch = product.title.toLowerCase().includes(searchTerm.toLowerCase());
+  const filteredProducts = products.filter((product) => {
+    const title = (product.title || product.name || '').toLowerCase();
+    const matchesSearch = title.includes(searchTerm.toLowerCase());
     const matchesCategory = selectedCategory === 'all' || product.category === selectedCategory;
     return matchesSearch && matchesCategory;
   });
 
   return (
-    <div>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
       <div className="flex flex-col md:flex-row justify-between items-center gap-4 mb-8">
         <h1 className="text-3xl font-bold text-gray-900">All Products</h1>
 

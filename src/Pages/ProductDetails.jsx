@@ -1,15 +1,16 @@
 import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, Star, ShoppingCart, Check } from 'lucide-react';
 import { useState } from 'react';
-import { PRODUCTS_DATA } from '../data/products';
+import { useProducts } from '../context/ProductContext';
 import { useCart } from '../context/CartContext';
 
 export default function ProductDetails() {
   const { id } = useParams();
+  const { products } = useProducts();
   const { addToCart } = useCart();
   const [added, setAdded] = useState(false);
 
-  const product = PRODUCTS_DATA.find((p) => p.id === Number(id));
+  const product = products.find((p) => p.id === Number(id));
 
   if (!product) {
     return <div className="text-center py-12 text-xl font-bold">Product not found!</div>;
@@ -39,10 +40,10 @@ export default function ProductDetails() {
           <h1 className="text-3xl font-extrabold text-gray-900 mt-3 mb-2">{product.title}</h1>
           <div className="flex items-center gap-1 text-amber-500 mb-4">
             <Star className="w-5 h-5 fill-amber-400" />
-            <span className="text-gray-700 font-semibold">{product.rating} / 5.0</span>
+            <span className="text-gray-700 font-semibold">{product.rating || 4.5} / 5.0</span>
           </div>
           <p className="text-gray-600 leading-relaxed mb-6">{product.description}</p>
-          <div className="text-3xl font-extrabold text-gray-900 mb-6">${product.price}</div>
+          <div className="text-3xl font-extrabold text-gray-900 mb-6">৳{product.price.toLocaleString()}</div>
 
           <button
             onClick={handleAdd}
