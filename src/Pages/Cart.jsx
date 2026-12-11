@@ -11,7 +11,7 @@ import {
   Truck,
   CreditCard,
 } from 'lucide-react';
-import { useCart } from '../Context/CartContext';
+import { useCart } from '../context/CartContext';
 
 export default function Cart() {
   const { cart, updateQty, removeFromCart, clearCart, totalPrice, totalItems } = useCart();

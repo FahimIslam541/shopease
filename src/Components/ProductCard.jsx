@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Star, ShoppingCart } from "lucide-react";
-import { useCart } from "../Context/CartContext";
+import { useCart } from "../context/CartContext";
 
 export default function ProductCard({ product }) {
   const { addToCart = () => {} } = useCart() || {};

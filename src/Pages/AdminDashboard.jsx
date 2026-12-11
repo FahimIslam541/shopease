@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { ShieldCheck, Users, Package, LogOut, PlusCircle, Trash2 } from 'lucide-react';
-import { useAuth } from '../Context/AuthContext';
-import { useProducts } from '../Context/ProductContext';
+import { useAuth } from '../context/AuthContext';
+import { useProducts } from '../context/ProductContext';
 
 export default function AdminDashboard() {
   const { user, logout } = useAuth();

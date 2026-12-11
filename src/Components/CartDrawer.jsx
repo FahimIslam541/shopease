@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { X, Plus, Minus, Trash2, ShoppingBag, ArrowRight } from 'lucide-react';
-import { useCart } from '../Context/CartContext';
+import { useCart } from '../context/CartContext';
 
 export default function CartDrawer() {
   const {
