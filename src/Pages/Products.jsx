@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Search } from 'lucide-react';
-import ProductCard from '../components/ProductCard';
-import { useProducts } from '../context/ProductContext';
+import ProductCard from '../Components/ProductCard';
+import { useProducts } from '../Context/ProductContext';
 
 export default function Products() {
   const { products = [] } = useProducts() || {};

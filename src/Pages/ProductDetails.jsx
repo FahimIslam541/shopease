@@ -1,8 +1,8 @@
 import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, Star, ShoppingCart, Check } from 'lucide-react';
 import { useState } from 'react';
-import { useProducts } from '../context/ProductContext';
-import { useCart } from '../context/CartContext';
+import { useProducts } from '../Context/ProductContext';
+import { useCart } from '../Context/CartContext';
 
 export default function ProductDetails() {
   const { id } = useParams();

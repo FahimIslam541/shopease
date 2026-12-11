@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect } from 'react';
-import { PRODUCTS_DATA } from '../data/products';
+import { PRODUCTS_Data } from '../Data/products';
 
 const ProductContext = createContext();
 
@@ -9,12 +9,12 @@ export function ProductProvider({ children }) {
     if (savedProducts) {
       const parsed = JSON.parse(savedProducts);
       // যদি পুরনো ৩টি ডেমো প্রোডাক্ট সেভ থাকে, তবে স্বয়ংক্রিয়ভাবে আসল সব প্রোডাক্ট লোড করবে
-      if (parsed.length <= 3 && PRODUCTS_DATA.length > 3) {
-        return PRODUCTS_DATA;
+      if (parsed.length <= 3 && PRODUCTS_Data.length > 3) {
+        return PRODUCTS_Data;
       }
       return parsed;
     }
-    return PRODUCTS_DATA;
+    return PRODUCTS_Data;
   });
 
   useEffect(() => {
@@ -43,8 +43,8 @@ export function ProductProvider({ children }) {
   };
 
   const resetProducts = () => {
-    setProducts(PRODUCTS_DATA);
-    localStorage.setItem('shopease_products', JSON.stringify(PRODUCTS_DATA));
+    setProducts(PRODUCTS_Data);
+    localStorage.setItem('shopease_products', JSON.stringify(PRODUCTS_Data));
   };
 
   return (

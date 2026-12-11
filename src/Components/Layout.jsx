@@ -1,7 +1,7 @@
 import { Link, NavLink, Outlet } from "react-router-dom";
 import { ShoppingBag, ShieldCheck, User, LogOut } from "lucide-react";
-import { useCart } from "../context/CartContext";
-import { useAuth } from "../context/AuthContext";
+import { useCart } from "../Context/CartContext";
+import { useAuth } from "../Context/AuthContext";
 
 export default function Layout() {
   const { totalItems = 0, openDrawer = () => {} } = useCart() || {};

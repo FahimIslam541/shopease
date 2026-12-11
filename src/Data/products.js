@@ -1,4 +1,4 @@
-export const PRODUCTS_DATA = [
+export const PRODUCTS_Data = [
   {
     id: 1,
     title: "Classic Running Shoes",

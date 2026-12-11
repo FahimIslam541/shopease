@@ -1,11 +1,11 @@
-import Hero from '../components/Hero';
+import Hero from '../Components/Hero';
 import { Link } from 'react-router-dom';
 import { Truck, ShieldCheck, RefreshCw } from 'lucide-react';
-import { PRODUCTS_DATA } from '../data/products';
-import ProductCard from '../components/ProductCard';
+import { PRODUCTS_Data } from '../Data/products';
+import ProductCard from '../Components/ProductCard';
 
 export default function Home() {
-  const featuredProducts = PRODUCTS_DATA.slice(0, 4);
+  const featuredProducts = PRODUCTS_Data.slice(0, 4);
 
   return (
     <div className="space-y-16">
