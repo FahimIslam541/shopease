@@ -2,6 +2,7 @@ import { Link, NavLink, Outlet } from "react-router-dom";
 import { ShoppingBag, ShieldCheck, User, LogOut } from "lucide-react";
 import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
+import Footer from "./Footer";
 
 export default function Layout() {
   const { totalItems = 0, openDrawer = () => {} } = useCart() || {};
@@ -101,16 +102,7 @@ export default function Layout() {
         <Outlet />
       </main>
 
-      <footer className="bg-slate-900 text-slate-300 border-t border-slate-800 mt-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm">
-          <p>
-            <strong className="text-white">ShopEase</strong> — E-Commerce Store in Bangladesh (৳)
-          </p>
-          <p className="text-slate-400 text-xs">
-            Free shipping over ৳2,000 • COD, bKash & Nagad supported
-          </p>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }

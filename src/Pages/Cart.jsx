@@ -1,362 +1,308 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from "react-router-dom";
 import {
+  ShoppingBag,
   Trash2,
   Plus,
   Minus,
-  ShoppingBag,
   ArrowLeft,
-  CheckCircle2,
-  ShieldCheck,
   Truck,
-  CreditCard,
-} from 'lucide-react';
-import { useCart } from '../context/CartContext';
+  ShieldCheck,
+} from "lucide-react";
+import { useCart } from "../context/CartContext";
+
+const FREE_SHIPPING_THRESHOLD = 2000;
+const STANDARD_SHIPPING_FEE = 120;
 
 export default function Cart() {
-  const { cart, updateQty, removeFromCart, clearCart, totalPrice, totalItems } = useCart();
+  const cartCtx = useCart() || {};
 
-  const [customerInfo, setCustomerInfo] = useState({
-    fullName: '',
-    phone: '',
-    address: '',
-    city: 'Dhaka',
-    paymentMethod: 'cod',
-  });
-  const [orderPlaced, setOrderPlaced] = useState(false);
-  const [confirmedOrder, setConfirmedOrder] = useState(null);
+  const items = Array.isArray(cartCtx.cartItems)
+    ? cartCtx.cartItems
+    : Array.isArray(cartCtx.cart)
+      ? cartCtx.cart
+      : Array.isArray(cartCtx.items)
+        ? cartCtx.items
+        : [];
 
-  // ২০০০ টাকার বেশি অর্ডারে ফ্রি শিপিং, নতুবা ৬০ টাকা ডেলিভারি চার্জ
-  const shippingCost = totalPrice > 2000 || totalPrice === 0 ? 0 : 60;
-  const grandTotal = totalPrice + shippingCost;
+  const formatBDT = (amount) =>
+    `৳${Number(amount || 0).toLocaleString("en-BD")}`;
 
-  const handleInputChange = (e) => {
-    const { name, value } = e.target;
-    setCustomerInfo((prev) => ({ ...prev, [name]: value }));
+  const getItemId = (entry) =>
+    entry?.product?.id ?? entry?.id ?? entry?._id;
+
+  const getProductObj = (entry) => entry?.product || entry || {};
+
+  const getQuantity = (entry) => {
+    const q = Number(entry?.quantity ?? entry?.qty ?? 1);
+    return Number.isFinite(q) && q > 0 ? q : 1;
   };
 
-  const handlePlaceOrder = (e) => {
-    e.preventDefault();
-    if (!customerInfo.fullName || !customerInfo.phone || !customerInfo.address) return;
-
-    const orderSummary = {
-      orderId: `SE-${Math.floor(100000 + Math.random() * 900000)}`,
-      customer: customerInfo,
-      items: [...cart],
-      total: grandTotal,
-      date: new Date().toLocaleDateString('en-US', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-      }),
-    };
-
-    setConfirmedOrder(orderSummary);
-    setOrderPlaced(true);
-    clearCart();
+  const getUnitPrice = (entry) => {
+    const prod = getProductObj(entry);
+    const raw =
+      entry?.price ?? prod?.discountPrice ?? prod?.price ?? 0;
+    const cleaned = String(raw).replace(/[^0-9.]/g, "");
+    const num = Number(cleaned);
+    return Number.isFinite(num) ? num : 0;
   };
 
-  if (orderPlaced && confirmedOrder) {
+  const handleIncrease = (entry) => {
+    const id = getItemId(entry);
+    const qty = getQuantity(entry);
+    if (typeof cartCtx.increaseQty === "function") return cartCtx.increaseQty(id);
+    if (typeof cartCtx.incrementQuantity === "function") return cartCtx.incrementQuantity(id);
+    if (typeof cartCtx.updateQuantity === "function") return cartCtx.updateQuantity(id, qty + 1);
+    if (typeof cartCtx.setQuantity === "function") return cartCtx.setQuantity(id, qty + 1);
+    if (typeof cartCtx.addToCart === "function") cartCtx.addToCart(getProductObj(entry));
+  };
+
+  const handleDecrease = (entry) => {
+    const id = getItemId(entry);
+    const qty = getQuantity(entry);
+    if (typeof cartCtx.decreaseQty === "function") return cartCtx.decreaseQty(id);
+    if (typeof cartCtx.decrementQuantity === "function") return cartCtx.decrementQuantity(id);
+    if (typeof cartCtx.updateQuantity === "function") {
+      return cartCtx.updateQuantity(id, qty - 1);
+    }
+    if (typeof cartCtx.setQuantity === "function") {
+      return cartCtx.setQuantity(id, Math.max(0, qty - 1));
+    }
+    if (qty <= 1 && typeof cartCtx.removeFromCart === "function") {
+      cartCtx.removeFromCart(id);
+    }
+  };
+
+  const handleRemove = (entry) => {
+    const id = getItemId(entry);
+    if (typeof cartCtx.removeFromCart === "function") return cartCtx.removeFromCart(id);
+    if (typeof cartCtx.removeItem === "function") return cartCtx.removeItem(id);
+    if (typeof cartCtx.deleteFromCart === "function") return cartCtx.deleteFromCart(id);
+  };
+
+  const subtotal = items.reduce(
+    (sum, entry) => sum + getUnitPrice(entry) * getQuantity(entry),
+    0
+  );
+
+  const totalCount = items.reduce(
+    (sum, entry) => sum + getQuantity(entry),
+    0
+  );
+
+  const deliveryFee =
+    items.length === 0
+      ? 0
+      : subtotal >= FREE_SHIPPING_THRESHOLD
+        ? 0
+        : STANDARD_SHIPPING_FEE;
+
+  const grandTotal = subtotal + deliveryFee;
+
+  const remainingForFreeShipping = Math.max(
+    0,
+    FREE_SHIPPING_THRESHOLD - subtotal
+  );
+
+  if (items.length === 0) {
     return (
-      <div className="max-w-2xl mx-auto bg-white rounded-3xl shadow-md border border-gray-100 p-8 sm:p-10 text-center space-y-6">
-        <div className="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
-          <CheckCircle2 className="w-12 h-12" />
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-16 text-center space-y-4">
+        <div className="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
+          <ShoppingBag className="w-8 h-8" />
         </div>
-
-        <div className="space-y-2">
-          <span className="bg-emerald-50 text-emerald-700 text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full">
-            Order Confirmed
-          </span>
-          <h1 className="text-3xl font-extrabold text-gray-900">
-            Thank you for your order!
-          </h1>
-          <p className="text-gray-500">
-            We&apos;ve received your order and will begin processing it shortly.
-          </p>
-        </div>
-
-        <div className="bg-gray-50 rounded-2xl p-6 text-left space-y-3 border border-gray-100 text-sm">
-          <div className="flex justify-between">
-            <span className="text-gray-500">Order ID:</span>
-            <span className="font-bold text-indigo-600">#{confirmedOrder.orderId}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-gray-500">Date:</span>
-            <span className="font-semibold text-gray-900">{confirmedOrder.date}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-gray-500">Customer:</span>
-            <span className="font-semibold text-gray-900">
-              {confirmedOrder.customer.fullName} ({confirmedOrder.customer.phone})
-            </span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-gray-500">Delivery Address:</span>
-            <span className="font-semibold text-gray-900 text-right max-w-xs">
-              {confirmedOrder.customer.address}, {confirmedOrder.customer.city}
-            </span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-gray-500">Payment Method:</span>
-            <span className="font-semibold text-gray-900 uppercase">
-              {confirmedOrder.customer.paymentMethod === 'cod'
-                ? 'Cash on Delivery'
-                : confirmedOrder.customer.paymentMethod}
-            </span>
-          </div>
-          <div className="border-t border-gray-200 pt-3 flex justify-between text-base">
-            <span className="font-bold text-gray-900">Total Paid / Payable:</span>
-            <span className="font-extrabold text-indigo-600">
-              ৳{confirmedOrder.total.toLocaleString()}
-            </span>
-          </div>
-        </div>
-
+        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
+          Your cart is empty
+        </h1>
+        <p className="text-sm sm:text-base text-slate-500 max-w-md mx-auto">
+          Browse ShopEase products and add your favorite items to see delivery and total calculation here.
+        </p>
         <div className="pt-2">
           <Link
             to="/products"
-            className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-8 py-3.5 rounded-xl shadow-md transition"
+            className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-6 py-3 rounded-xl text-sm transition"
           >
-            Continue Shopping
+            <ArrowLeft className="w-4 h-4" />
+            <span>Explore Products</span>
           </Link>
         </div>
       </div>
     );
   }
 
-  if (cart.length === 0) {
-    return (
-      <div className="max-w-lg mx-auto text-center py-16 bg-white rounded-3xl shadow-sm border border-gray-100 px-6">
-        <div className="bg-indigo-50 w-20 h-20 rounded-full flex items-center justify-center mx-auto text-indigo-600 mb-5">
-          <ShoppingBag className="w-10 h-10" />
-        </div>
-        <h2 className="text-2xl font-extrabold text-gray-900 mb-2">Your cart is empty</h2>
-        <p className="text-gray-500 mb-8">
-          Looks like you haven&apos;t added any products to your cart yet.
-        </p>
-        <Link
-          to="/products"
-          className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-7 py-3 rounded-xl shadow-sm transition"
-        >
-          <ArrowLeft className="w-4 h-4" /> Explore Products
-        </Link>
-      </div>
-    );
-  }
-
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 space-y-8">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-5">
         <div>
-          <h1 className="text-3xl font-extrabold text-gray-900">Shopping Cart &amp; Checkout</h1>
-          <p className="text-gray-500 text-sm mt-1">
-            You have <span className="font-bold text-indigo-600">{totalItems}</span> item(s) in your cart
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+            Shopping Cart
+          </h1>
+          <p className="text-sm text-slate-500 mt-0.5">
+            {totalCount} {totalCount === 1 ? "item" : "items"} in your cart
           </p>
         </div>
-        <button
-          onClick={clearCart}
-          className="self-start sm:self-auto text-sm text-red-600 hover:text-red-700 font-semibold hover:underline cursor-pointer"
+
+        <Link
+          to="/products"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 hover:underline self-start sm:self-auto"
         >
-          Clear Cart
-        </button>
+          <ArrowLeft className="w-4 h-4" />
+          <span>Continue Shopping</span>
+        </Link>
+      </div>
+
+      {/* Free Shipping Progress Banner */}
+      <div className="bg-indigo-50/80 border border-indigo-100 rounded-2xl px-4 py-3.5 flex items-center gap-3 text-sm text-slate-700">
+        <Truck className="w-5 h-5 text-indigo-600 shrink-0" />
+        {subtotal >= FREE_SHIPPING_THRESHOLD ? (
+          <span>
+            You unlocked <strong className="text-emerald-700">Free Shipping</strong> on this order!
+          </span>
+        ) : (
+          <span>
+            Add <strong className="text-slate-900">{formatBDT(remainingForFreeShipping)}</strong> more to get{" "}
+            <strong className="text-indigo-700">Free Shipping</strong> (orders over {formatBDT(FREE_SHIPPING_THRESHOLD)}).
+          </span>
+        )}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+        {/* Cart Items List */}
         <div className="lg:col-span-2 space-y-4">
-          {cart.map((item) => (
-            <div
-              key={item.id}
-              className="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col sm:flex-row items-start sm:items-center gap-4"
-            >
-              <img
-                src={item.thumbnail}
-                alt={item.title}
-                className="w-24 h-24 object-contain bg-slate-100 rounded-xl p-2 shrink-0"
-              />
+          {items.map((entry, idx) => {
+            const prod = getProductObj(entry);
+            const id = getItemId(entry) ?? idx;
+            const title = prod.title || prod.name || "Product";
+            const category = prod.category || "General";
+            const img =
+              prod.thumbnail ||
+              prod.image ||
+              (Array.isArray(prod.images) ? prod.images[0] : "") ||
+              "https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=400&q=80";
+            const qty = getQuantity(entry);
+            const unitPrice = getUnitPrice(entry);
+            const lineTotal = unitPrice * qty;
 
-              <div className="flex-1 min-w-0">
-                <span className="text-xs font-semibold text-indigo-600 uppercase">
-                  {item.category}
-                </span>
-                <Link
-                  to={`/products/${item.id}`}
-                  className="block font-bold text-gray-900 text-lg hover:text-indigo-600 truncate"
-                >
-                  {item.title}
-                </Link>
-                <p className="text-sm text-gray-500 mt-0.5">
-                  Unit Price: ৳{item.price.toLocaleString()}
-                </p>
-              </div>
+            return (
+              <div
+                key={id}
+                className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+              >
+                <div className="flex items-center gap-4 min-w-0">
+                  <Link
+                    to={`/products/${prod.id ?? id}`}
+                    className="w-20 h-20 rounded-xl bg-slate-100 overflow-hidden shrink-0 border border-slate-200/70"
+                  >
+                    <img
+                      src={img}
+                      alt={title}
+                      className="w-full h-full object-cover"
+                    />
+                  </Link>
 
-              <div className="flex items-center justify-between w-full sm:w-auto gap-4 pt-3 sm:pt-0 border-t sm:border-t-0 border-gray-100">
-                <div className="flex items-center gap-2 bg-gray-50 p-1 rounded-xl border border-gray-200">
-                  <button
-                    onClick={() => updateQty(item.id, -1)}
-                    className="w-8 h-8 rounded-lg bg-white flex items-center justify-center text-gray-700 hover:bg-gray-100 shadow-sm transition cursor-pointer"
-                  >
-                    <Minus className="w-4 h-4" />
-                  </button>
-                  <span className="w-8 text-center font-bold text-gray-900">{item.qty}</span>
-                  <button
-                    onClick={() => updateQty(item.id, 1)}
-                    className="w-8 h-8 rounded-lg bg-white flex items-center justify-center text-gray-700 hover:bg-gray-100 shadow-sm transition cursor-pointer"
-                  >
-                    <Plus className="w-4 h-4" />
-                  </button>
+                  <div className="min-w-0 space-y-1">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-indigo-600">
+                      {category}
+                    </span>
+                    <Link
+                      to={`/products/${prod.id ?? id}`}
+                      className="block font-bold text-slate-900 hover:text-indigo-600 truncate transition"
+                    >
+                      {title}
+                    </Link>
+                    <p className="text-xs sm:text-sm font-medium text-slate-600">
+                      Unit Price: <strong className="text-slate-900">{formatBDT(unitPrice)}</strong>
+                    </p>
+                  </div>
                 </div>
 
-                <div className="flex items-center gap-3">
-                  <span className="font-extrabold text-gray-900 min-w-[80px] text-right">
-                    ৳{(item.price * item.qty).toLocaleString()}
-                  </span>
+                {/* Quantity & Line Total */}
+                <div className="flex items-center justify-between sm:justify-end gap-4 w-full sm:w-auto pt-3 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+                  <div className="inline-flex items-center border border-slate-300 rounded-xl bg-slate-50 px-1.5 py-1">
+                    <button
+                      type="button"
+                      onClick={() => handleDecrease(entry)}
+                      aria-label="Decrease quantity"
+                      className="p-1.5 rounded-lg text-slate-700 hover:bg-slate-200 transition cursor-pointer"
+                    >
+                      <Minus className="w-3.5 h-3.5" />
+                    </button>
+                    <span className="px-3 text-sm font-bold text-slate-900">
+                      {qty}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleIncrease(entry)}
+                      aria-label="Increase quantity"
+                      className="p-1.5 rounded-lg text-slate-700 hover:bg-slate-200 transition cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
+                  <div className="text-right min-w-[84px]">
+                    <div className="text-sm sm:text-base font-extrabold text-slate-900">
+                      {formatBDT(lineTotal)}
+                    </div>
+                  </div>
+
                   <button
-                    onClick={() => removeFromCart(item.id)}
-                    className="p-2 text-red-500 hover:bg-red-50 rounded-xl transition cursor-pointer"
-                    title="Remove item"
+                    type="button"
+                    onClick={() => handleRemove(entry)}
+                    aria-label={`Remove ${title}`}
+                    className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
                   >
-                    <Trash2 className="w-5 h-5" />
+                    <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
-        <div className="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 space-y-6">
-          <h2 className="text-xl font-extrabold text-gray-900">Order Summary</h2>
+        {/* Order Summary */}
+        <aside className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5 sticky top-24">
+          <h2 className="text-lg font-bold text-slate-900 border-b border-slate-100 pb-3">
+            Order Summary
+          </h2>
 
           <div className="space-y-3 text-sm">
-            <div className="flex justify-between text-gray-600">
-              <span>Subtotal ({totalItems} items)</span>
-              <span className="font-bold text-gray-900">৳{totalPrice.toLocaleString()}</span>
-            </div>
-
-            <div className="flex justify-between text-gray-600">
-              <span className="flex items-center gap-1.5">
-                <Truck className="w-4 h-4 text-indigo-600" /> Shipping Fee
-              </span>
-              <span className="font-bold text-gray-900">
-                {shippingCost === 0 ? (
-                  <span className="text-emerald-600">FREE</span>
-                ) : (
-                  `৳${shippingCost}`
-                )}
+            <div className="flex items-center justify-between text-slate-600">
+              <span>Subtotal ({totalCount} items)</span>
+              <span className="font-semibold text-slate-900">
+                {formatBDT(subtotal)}
               </span>
             </div>
 
-            {totalPrice > 0 && totalPrice <= 2000 ? (
-              <p className="text-xs text-indigo-600 bg-indigo-50 p-2.5 rounded-xl font-medium">
-                আরও ৳{(2000 - totalPrice).toLocaleString()} টাকার কেনাকাটা করলে ফ্রি ডেলিভারি পাবেন!
-              </p>
-            ) : null}
+            <div className="flex items-center justify-between text-slate-600">
+              <span>Delivery Charge</span>
+              {deliveryFee === 0 ? (
+                <span className="font-semibold text-emerald-600">Free</span>
+              ) : (
+                <span className="font-semibold text-slate-900">
+                  {formatBDT(deliveryFee)}
+                </span>
+              )}
+            </div>
 
-            <div className="border-t border-gray-100 pt-3 flex justify-between text-base">
-              <span className="font-bold text-gray-900">Grand Total</span>
-              <span className="font-extrabold text-indigo-600 text-lg">
-                ৳{grandTotal.toLocaleString()}
+            <div className="border-t border-slate-200 pt-3 flex items-center justify-between text-base">
+              <span className="font-bold text-slate-900">Total</span>
+              <span className="text-xl font-extrabold text-indigo-600">
+                {formatBDT(grandTotal)}
               </span>
             </div>
           </div>
 
-          <form onSubmit={handlePlaceOrder} className="space-y-4 pt-2 border-t border-gray-100">
-            <h3 className="font-bold text-gray-900 text-base">Delivery Information</h3>
+          <Link
+            to="/checkout"
+            className="w-full inline-flex items-center justify-center bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3.5 px-6 rounded-xl text-sm transition"
+          >
+            Proceed to Checkout
+          </Link>
 
-            <div>
-              <label className="block text-xs font-semibold text-gray-600 mb-1">Full Name *</label>
-              <input
-                type="text"
-                name="fullName"
-                required
-                value={customerInfo.fullName}
-                onChange={handleInputChange}
-                placeholder="Enter your full name"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-indigo-500"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-gray-600 mb-1">Phone Number *</label>
-              <input
-                type="tel"
-                name="phone"
-                required
-                value={customerInfo.phone}
-                onChange={handleInputChange}
-                placeholder="01XXXXXXXXX"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-indigo-500"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-gray-600 mb-1">City</label>
-              <select
-                name="city"
-                value={customerInfo.city}
-                onChange={handleInputChange}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-indigo-500 bg-white"
-              >
-                <option value="Dhaka">Dhaka</option>
-                <option value="Chattogram">Chattogram</option>
-                <option value="Sylhet">Sylhet</option>
-                <option value="Rajshahi">Rajshahi</option>
-                <option value="Khulna">Khulna</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-gray-600 mb-1">Full Address *</label>
-              <textarea
-                name="address"
-                required
-                rows="2"
-                value={customerInfo.address}
-                onChange={handleInputChange}
-                placeholder="House, Road, Area..."
-                className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-indigo-500"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-gray-600 mb-1.5">Payment Method</label>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setCustomerInfo((prev) => ({ ...prev, paymentMethod: 'cod' }))}
-                  className={`p-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition ${
-                    customerInfo.paymentMethod === 'cod'
-                      ? 'border-indigo-600 bg-indigo-50 text-indigo-700'
-                      : 'border-gray-200 text-gray-600 hover:bg-gray-50'
-                  }`}
-                >
-                  <Truck className="w-4 h-4" /> Cash on Delivery
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCustomerInfo((prev) => ({ ...prev, paymentMethod: 'bkash' }))}
-                  className={`p-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition ${
-                    customerInfo.paymentMethod === 'bkash'
-                      ? 'border-indigo-600 bg-indigo-50 text-indigo-700'
-                      : 'border-gray-200 text-gray-600 hover:bg-gray-50'
-                  }`}
-                >
-                  <CreditCard className="w-4 h-4" /> bKash / Nagad
-                </button>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 rounded-xl shadow-md transition cursor-pointer"
-            >
-              Confirm Order (৳{grandTotal.toLocaleString()})
-            </button>
-
-            <p className="text-xs text-gray-400 flex items-center justify-center gap-1.5 pt-1">
-              <ShieldCheck className="w-4 h-4 text-emerald-500" /> Safe &amp; Secure Checkout
-            </p>
-          </form>
-        </div>
+          <div className="pt-2 border-t border-slate-100 flex items-center gap-2 text-xs text-slate-500">
+            <ShieldCheck className="w-4 h-4 text-indigo-600 shrink-0" />
+            <span>Cash on Delivery (COD), bKash & Nagad supported</span>
+          </div>
+        </aside>
       </div>
     </div>
   );

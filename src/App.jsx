@@ -7,6 +7,7 @@ import Home from './Pages/Home';
 import Products from './Pages/Products';
 import ProductDetails from './Pages/ProductDetails';
 import Cart from './Pages/Cart';
+import Checkout from './Pages/Checkout';
 import Login from './Pages/Login';
 import AdminDashboard from './Pages/AdminDashboard';
 import NotFound from './Pages/NotFound';
@@ -23,6 +24,7 @@ export default function App() {
                 <Route path="products" element={<Products />} />
                 <Route path="products/:id" element={<ProductDetails />} />
                 <Route path="cart" element={<Cart />} />
+                <Route path="checkout" element={<Checkout />} />
                 <Route path="login" element={<Login />} />
                 <Route path="admin" element={<AdminDashboard />} />
                 <Route path="*" element={<NotFound />} />
